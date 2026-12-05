@@ -1,6 +1,6 @@
 :root {
   --bg-obsidian: #0d1116;
-  --panel-dark: rgba(15, 20, 27, 0.84);
+  --panel-dark: rgba(15, 20, 27, 0.86);
   --panel-border: rgba(215, 224, 232, 0.16);
   --text-primary: #edf2f7;
   --text-muted: #9aa7b5;
@@ -39,6 +39,14 @@ body {
   display: none !important;
 }
 
+.mono {
+  font-family: var(--font-mono);
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
 /* Native 16:9 Centered Landscape Container */
 .app-shell {
   width: 100vw;
@@ -61,7 +69,6 @@ body {
   box-shadow: 0 0 40px rgba(0, 0, 0, 0.75);
 }
 
-/* Expand edge-to-edge on ultrawide/mobile landscape screens while preserving perspective */
 @media (min-aspect-ratio: 16/9) {
   .viewport-container {
     max-width: 100vw;
@@ -77,7 +84,7 @@ body {
   outline: none;
 }
 
-/* Orientation Guard — Blocks Portrait Mode on Mobile/Small Viewports */
+/* Portrait Orientation Lock for Mobile */
 .orientation-guard {
   position: fixed;
   inset: 0;
@@ -124,7 +131,7 @@ body {
   line-height: 1.45;
 }
 
-/* Boot & Loading Screen */
+/* Boot Overlay */
 .boot-overlay {
   position: absolute;
   inset: 0;
@@ -140,7 +147,7 @@ body {
 
 .boot-panel {
   width: min(640px, 92%);
-  padding: 28px 32px;
+  padding: 24px 28px;
   background: var(--panel-dark);
   border: 1px solid var(--panel-border);
   border-left: 4px solid var(--accent-delhi-yellow);
@@ -166,7 +173,7 @@ body {
 .boot-subtitle {
   font-size: 13px;
   color: var(--text-muted);
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 
 .boot-progress-track {
@@ -189,14 +196,14 @@ body {
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--text-primary);
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .boot-diagnostics {
-  max-height: 110px;
+  max-height: 105px;
   overflow-y: auto;
   padding: 10px 12px;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
   background: rgba(0, 0, 0, 0.35);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 6px;
@@ -212,22 +219,22 @@ body {
   gap: 12px;
 }
 
-/* Simulator Buttons */
+/* Buttons & Form Inputs */
 .sim-btn {
   appearance: none;
   border: 1px solid var(--panel-border);
   border-radius: 6px;
-  padding: 10px 18px;
+  padding: 9px 15px;
   font-family: var(--font-ui);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   cursor: pointer;
   transition: background 140ms ease, transform 90ms ease, opacity 140ms ease;
 }
 
 .sim-btn:active {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 
 .sim-btn:disabled {
@@ -251,10 +258,27 @@ body {
 }
 
 .sim-btn.secondary:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.15);
 }
 
-/* HUD Layout Zones (Non-Intrusive Landscape Anchoring) */
+.sim-btn.active-pill {
+  border-color: var(--accent-delhi-yellow);
+  background: rgba(217, 164, 38, 0.22);
+  color: #f8d468;
+}
+
+.sim-select {
+  background: #171e26;
+  color: var(--text-primary);
+  border: 1px solid var(--panel-border);
+  border-radius: 5px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+/* =========================================================================
+   SIMULATOR HUD LAYOUT (16:9 LANDSCAPE NON-INTRUSIVE PERIMETER)
+   ========================================================================= */
 .hud-root {
   position: absolute;
   inset: 0;
@@ -273,39 +297,413 @@ body {
   transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
+  max-width: 60vw;
 }
 
+.hud-pill {
+  padding: 5px 10px;
+  background: var(--panel-dark);
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  backdrop-filter: blur(6px);
+}
+
+.hud-pill.cash {
+  color: #46d47e;
+}
+
+.hud-pill.rep {
+  color: #f0be38;
+}
+
+.hud-action-btn {
+  padding: 5px 10px;
+  background: rgba(24, 32, 42, 0.88);
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hud-action-btn:hover {
+  border-color: var(--accent-delhi-yellow);
+}
+
+/* Minimap + GPS */
 .hud-minimap-slot {
-  top: 12px;
+  top: 10px;
   left: var(--safe-pad);
 }
 
-.hud-mission-slot {
-  top: 12px;
-  right: var(--safe-pad);
-  max-width: 280px;
+.minimap-frame {
+  width: 158px;
+  background: var(--panel-dark);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
+.minimap-canvas {
+  display: block;
+  width: 156px;
+  height: 156px;
+}
+
+.gps-turn-bar {
+  padding: 6px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #dbe4ee;
+  background: rgba(11, 15, 20, 0.92);
+  border-top: 1px solid var(--panel-border);
+  line-height: 1.3;
+}
+
+.gps-turn-bar.off-route {
+  background: rgba(168, 42, 34, 0.9);
+  color: #ffffff;
+}
+
+/* Mission & Satisfaction Card */
+.hud-mission-slot {
+  top: 10px;
+  right: var(--safe-pad);
+  width: 248px;
+}
+
+.hud-card {
+  padding: 10px 12px;
+  background: var(--panel-dark);
+  border: 1px solid var(--panel-border);
+  border-right: 3px solid var(--accent-delhi-yellow);
+  border-radius: 8px;
+  backdrop-filter: blur(6px);
+}
+
+.hud-card-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--accent-delhi-yellow);
+  margin-bottom: 4px;
+}
+
+.hud-mission-title {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+
+.hud-mission-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+
+.sat-wrap {
+  margin-top: 8px;
+}
+
+.sat-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-bottom: 3px;
+}
+
+.hud-bar-track {
+  width: 100%;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.hud-bar-fill {
+  height: 100%;
+  width: 100%;
+  background: #32c76b;
+  transition: width 160ms linear;
+}
+
+.hud-prompt-btn {
+  margin-top: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 6px;
+  background: var(--accent-delhi-green);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hud-toast {
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: rgba(16, 23, 32, 0.94);
+  border: 1px solid var(--accent-delhi-yellow);
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #f4d26a;
+}
+
+/* Subtitle Anchor */
 .hud-subtitle-slot {
-  bottom: 92px;
+  bottom: 96px;
   left: 50%;
   transform: translateX(-50%);
-  max-width: min(640px, 72vw);
+  max-width: min(640px, 68vw);
   text-align: center;
   pointer-events: none;
 }
 
+/* Telemetry Cluster */
 .hud-telemetry-slot {
-  bottom: 14px;
+  bottom: 12px;
   right: var(--safe-pad);
 }
 
+.hud-telemetry-card {
+  width: 196px;
+  padding: 10px 12px;
+  background: var(--panel-dark);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  backdrop-filter: blur(6px);
+}
+
+.tele-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.speed-num {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.speed-unit {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-left: 4px;
+}
+
+.gear-badge {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: rgba(217, 164, 38, 0.18);
+  border: 1px solid var(--accent-delhi-yellow);
+  color: #f5c642;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.rpm-track {
+  width: 100%;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.rpm-fill {
+  height: 100%;
+  width: 20%;
+  background: var(--accent-delhi-yellow);
+}
+
+.tele-gauges {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 7px;
+}
+
+.gauge-row {
+  display: grid;
+  grid-template-columns: 34px 1fr 34px;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.damage-zones {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.damage-zones span {
+  flex: 1;
+  text-align: center;
+  padding: 2px 0;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 4px;
+  background: rgba(46, 204, 113, 0.16);
+  border: 1px solid rgba(46, 204, 113, 0.35);
+  color: #6ce09a;
+}
+
+.damage-zones span.dmg-warn {
+  background: rgba(230, 177, 34, 0.25);
+  border-color: #e6b122;
+  color: #f7d15c;
+}
+
+.damage-zones span.dmg-crit {
+  background: rgba(201, 71, 59, 0.35);
+  border-color: #e05347;
+  color: #ff9c94;
+}
+
+/* =========================================================================
+   ANDROID / TABLET MOBILE LANDSCAPE TOUCH CONTROLS
+   ========================================================================= */
 .hud-touch-controls {
   inset: 0;
   pointer-events: none;
 }
 
+.touch-cluster {
+  position: absolute;
+  bottom: 12px;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.touch-left {
+  left: var(--safe-pad);
+}
+
+.touch-right {
+  right: calc(var(--safe-pad) + 206px);
+}
+
+.touch-utility-row,
+.touch-steer-buttons,
+.touch-pedal-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.touch-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 10px;
+  background: rgba(14, 19, 26, 0.62);
+  color: #eef3f8;
+  font-weight: 700;
+  backdrop-filter: blur(4px);
+  cursor: pointer;
+}
+
+.touch-btn.active {
+  background: rgba(217, 164, 38, 0.48);
+  border-color: #f5c642;
+}
+
+.touch-btn.steer {
+  width: 64px;
+  height: 56px;
+  font-size: 22px;
+}
+
+.touch-btn.mini {
+  padding: 6px 10px;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+}
+
+.touch-btn.mini.highlight {
+  background: rgba(44, 122, 75, 0.85);
+  border-color: #6ce09a;
+}
+
+.touch-btn.pedal {
+  width: 54px;
+  height: 66px;
+  font-size: 11px;
+}
+
+.touch-btn.pedal.gas {
+  height: 78px;
+  border-color: rgba(50, 199, 107, 0.65);
+}
+
+.touch-btn.pedal.brake {
+  border-color: rgba(201, 71, 59, 0.68);
+}
+
+.touch-wheel-wrap {
+  width: 124px;
+  height: 124px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.touch-steer-wheel {
+  width: 114px;
+  height: 114px;
+  border-radius: 50%;
+  border: 7px solid rgba(220, 228, 236, 0.62);
+  background: rgba(14, 19, 26, 0.45);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wheel-bar {
+  position: absolute;
+  width: 92%;
+  height: 6px;
+  background: rgba(217, 164, 38, 0.72);
+  border-radius: 3px;
+}
+
+.wheel-hub {
+  z-index: 2;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #1a222b;
+  border: 2px solid var(--accent-delhi-yellow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #f5c642;
+}
+
+/* Modals (Pause, Settings, Bargaining, Face Studio) */
 .modal-root {
   position: absolute;
   inset: 0;
@@ -313,6 +711,99 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(7, 10, 14, 0.72);
+  background: rgba(7, 10, 14, 0.74);
   backdrop-filter: blur(6px);
+}
+
+.menu-modal {
+  max-width: 620px;
+  width: 92%;
+  max-height: 88dvh;
+  overflow-y: auto;
+}
+
+.menu-title {
+  font-size: 20px;
+  margin-bottom: 14px;
+}
+
+.menu-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.menu-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: 12px 0 8px;
+}
+
+.menu-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.settings-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.menu-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* Compact Responsive Adjustments for Small Landscape Mobile Screens */
+@media (max-height: 500px) {
+  .minimap-frame {
+    width: 118px;
+  }
+  .minimap-canvas {
+    width: 116px;
+    height: 116px;
+  }
+  .hud-mission-slot {
+    width: 208px;
+  }
+  .hud-telemetry-card {
+    width: 162px;
+    padding: 7px 9px;
+  }
+  .speed-num {
+    font-size: 23px;
+  }
+  .touch-right {
+    right: calc(var(--safe-pad) + 172px);
+  }
+  .touch-btn.pedal {
+    width: 46px;
+    height: 54px;
+  }
+  .touch-btn.pedal.gas {
+    height: 64px;
+  }
+  .hud-pill.hud-district {
+    display: none;
+  }
 }
