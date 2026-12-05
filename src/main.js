@@ -14,12 +14,12 @@ import { VehiclePhysics } from './physics/VehiclePhysics.js';
 import { RoadNetwork } from './world/RoadNetwork.js';
 import { LandmarkBuilder } from './world/LandmarkBuilder.js';
 import { WorldStreamer } from './world/WorldStreamer.js';
+import { NPCManager } from './npcs/NPCManager.js';
 
 /**
  * Application Bootstrap for Delhi Auto-Rickshaw Driving Simulator.
- * Mounts WebGL2 Engine, Rapier3D Physics, Real Delhi Road Network, Recognizable
- * Delhi Landmarks, Modular World Chunk Streamer, Bajaj RE Auto-Rickshaw,
- * Seated 6ft Slender Driver with Handlebar IK, and 4-Angle Face Photo Studio.
+ * Mounts WebGL2 Engine, Rapier3D Physics, Real Delhi World, Bajaj RE Auto-Rickshaw,
+ * Seated 6ft Slender Driver with Handlebar IK, and Contextual Indian NPC Population.
  */
 class DelhiSimulatorApp {
   constructor() {
@@ -31,6 +31,7 @@ class DelhiSimulatorApp {
     this.roadNetwork = null;
     this.landmarkBuilder = null;
     this.worldStreamer = null;
+    this.npcManager = null;
     this.autoModel = null;
     this.vehiclePhysics = null;
     this.driver = null;
@@ -132,32 +133,30 @@ class DelhiSimulatorApp {
     this.logDiagnostic(`Delhi Auto Simulator v${CONFIG.VERSION} — Preset: ${quality.toUpperCase()}`);
 
     const report = await this.assetManager.preloadAll((progress, label) => {
-      this.setProgress(progress * 0.42, label);
+      this.setProgress(progress * 0.38, label);
     });
 
     this.logDiagnostic(
-      `External GLBs: ${report.externalModelsLoaded.length} | OSM External Cache: ${
+      `External GLBs: ${report.externalModelsLoaded.length} | OSM Cache: ${
         report.osmExternalLoaded ? 'LOADED' : 'Built-In Delhi Geo-Graph'
       }`
     );
 
-    this.setProgress(0.52, 'Initializing WebGL2 PBR Renderer & Delhi Atmosphere...');
+    this.setProgress(0.46, 'Initializing WebGL2 PBR Renderer & Delhi Atmosphere...');
     const engine = new GameEngine({
       canvas: this.dom.canvas,
       eventBus: this.eventBus,
       stateStore: this.stateStore,
       assetManager: this.assetManager
     });
-
-    // Replace staging plane with full Real Delhi Open World
     engine.removeStagingGround();
 
-    this.setProgress(0.62, 'Initializing Rapier3D Physics Engine...');
+    this.setProgress(0.56, 'Initializing Rapier3D Physics Engine...');
     this.physicsWorld = new PhysicsWorld();
     await this.physicsWorld.init();
     this.physicsWorld.createGroundPlane(CONFIG.WORLD_GEO.worldHalfExtentMeters);
 
-    this.setProgress(0.74, 'Constructing Delhi Road Network, Metro Viaduct & Landmarks...');
+    this.setProgress(0.68, 'Constructing Delhi Road Network, Metro Viaduct & Landmarks...');
     this.roadNetwork = new RoadNetwork({
       scene: engine.scene,
       physicsWorld: this.physicsWorld,
@@ -184,7 +183,7 @@ class DelhiSimulatorApp {
     });
     engine.worldStreamer = this.worldStreamer;
 
-    this.setProgress(0.86, 'Building Bajaj RE CNG Auto-Rickshaw & Seating 6ft Driver...');
+    this.setProgress(0.78, 'Building Bajaj RE CNG Auto-Rickshaw & Seating 6ft Driver...');
     this.autoModel = new AutoRickshawModel(this.assetManager);
     engine.scene.add(this.autoModel.root);
 
@@ -200,7 +199,6 @@ class DelhiSimulatorApp {
     );
     this.driverAnimator.setPoseImmediate('SEATED');
 
-    // Spawn on Kartavya Path (-135, 0) facing East directly toward India Gate!
     const spawnPos = new THREE.Vector3(-135, 0.38, 4.5);
     const spawnYaw = Math.PI * 0.5;
 
@@ -219,17 +217,27 @@ class DelhiSimulatorApp {
     engine.cameraRig.interiorCabinLocalOffset.set(-0.34, 1.30, -0.58);
     engine.cameraRig.inspectPivotLocalOffset.set(0, 1.15, 0.22);
 
-    // Register systems in deterministic update order
+    this.setProgress(0.90, 'Populating Delhi Streets with Contextual Indian NPCs...');
+    this.npcManager = new NPCManager({
+      scene: engine.scene,
+      roadNetwork: this.roadNetwork,
+      assetManager: this.assetManager,
+      stateStore: this.stateStore,
+      eventBus: this.eventBus
+    });
+    this.npcManager.setPlayerVehicle(this.vehiclePhysics);
+    this.npcManager.populateInitial(spawnPos);
+
+    // Register systems in deterministic simulation order
     engine.registerSystem('physicsWorld', this.physicsWorld);
     engine.registerSystem('vehiclePhysics', this.vehiclePhysics);
     engine.registerSystem('driverAnimator', this.driverAnimator);
     engine.registerSystem('roadNetwork', this.roadNetwork);
     engine.registerSystem('worldStreamer', this.worldStreamer);
+    engine.registerSystem('npcManager', this.npcManager);
 
     engine.setPlayerVehicle(this.vehiclePhysics);
     engine.cameraRig.setMode('THIRD_PERSON');
-
-    // Pre-stream initial Delhi chunks around India Gate before user clicks Start
     this.worldStreamer.update(0, spawnPos);
 
     this.faceStudioModal = new FaceStudioModal(
@@ -240,9 +248,9 @@ class DelhiSimulatorApp {
 
     this.attachEngine(engine);
 
-    this.logDiagnostic('Delhi Open World online: India Gate, CP, NDLS, Chandni Chowk, Red Fort, Jama Masjid, Akshardham, Humayun Tomb, Lotus Temple, Qutub Minar.');
-    this.logDiagnostic('Spawned on Kartavya Path facing India Gate. Drive: [WASD] | [C] Cam | [E] Exit | [F] Face Mapper');
-    this.setProgress(1.0, 'New Delhi streets open. Click START DELHI SHIFT.');
+    this.logDiagnostic(`Indian NPC Population active: ${this.npcManager.getActiveNPCs().length} residents across 13 roles.`);
+    this.logDiagnostic('Drive: [WASD] | [H] Honk at NPCs | [C] Cam | [E] Exit | [F] Face Mapper');
+    this.setProgress(1.0, 'Delhi streets are alive. Click START DELHI SHIFT.');
   }
 }
 
