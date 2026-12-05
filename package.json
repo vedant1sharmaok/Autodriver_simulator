@@ -1,0 +1,21 @@
+{
+  "name": "delhi-auto-rickshaw-simulator",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Realistic Delhi Open-World 3D Auto-Rickshaw Driving Simulator",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host",
+    "fetch:delhi-osm": "node scripts/fetch-delhi-osm.mjs",
+    "check:assets": "node scripts/check-assets.mjs"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^8.0.0"
+  }
+}
