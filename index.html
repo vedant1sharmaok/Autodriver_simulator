@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#101419" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>DELHI AUTO SIMULATOR — Realistic Open-World Driving</title>
+  <link rel="stylesheet" href="./src/styles/main.css" />
+</head>
+<body>
+  <!-- Landscape Orientation Enforcement Guard for Mobile Devices -->
+  <div id="orientation-guard" class="orientation-guard" aria-live="polite">
+    <div class="orientation-card">
+      <div class="rotate-icon" aria-hidden="true">⟳</div>
+      <h2>LANDSCAPE MODE REQUIRED</h2>
+      <p>Rotate your device horizontally (16:9) to drive through Delhi.</p>
+      <button id="btn-force-landscape" class="sim-btn primary" type="button">
+        Enter Fullscreen Landscape
+      </button>
+    </div>
+  </div>
+
+  <!-- Primary 16:9 Simulator Viewport -->
+  <main id="app-shell" class="app-shell">
+    <div id="viewport-container" class="viewport-container">
+      <canvas id="game-canvas" class="game-canvas"></canvas>
+
+      <!-- Boot / Asset Streaming Overlay -->
+      <section id="boot-overlay" class="boot-overlay">
+        <div class="boot-panel">
+          <div class="boot-badge">NCR SIMULATION BUILD 1.0 • © OpenStreetMap</div>
+          <h1 class="boot-title">DELHI AUTO SIMULATOR</h1>
+          <p class="boot-subtitle">
+            Connaught Place • India Gate • Chandni Chowk • Red Fort • Kartavya Path
+          </p>
+
+          <div class="boot-progress-track">
+            <div id="boot-progress-bar" class="boot-progress-bar"></div>
+          </div>
+          <div id="boot-status-text" class="boot-status-text">
+            Initializing core simulation architecture...
+          </div>
+
+          <div id="boot-diagnostics" class="boot-diagnostics"></div>
+
+          <div class="boot-actions">
+            <button id="btn-start-sim" class="sim-btn primary" type="button" disabled>
+              START SHIFT
+            </button>
+            <button id="btn-fullscreen-boot" class="sim-btn secondary" type="button">
+              FULLSCREEN 16:9
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Live HUD Mount Layer (Populated by HUDManager in CHUNK 013) -->
+      <div id="hud-root" class="hud-root hidden">
+        <div id="hud-top-bar" class="hud-zone hud-top-bar"></div>
+        <div id="hud-minimap-slot" class="hud-zone hud-minimap-slot"></div>
+        <div id="hud-mission-slot" class="hud-zone hud-mission-slot"></div>
+        <div id="hud-subtitle-slot" class="hud-zone hud-subtitle-slot" aria-live="polite"></div>
+        <div id="hud-telemetry-slot" class="hud-zone hud-telemetry-slot"></div>
+        <div id="hud-touch-controls" class="hud-zone hud-touch-controls hidden"></div>
+      </div>
+
+      <!-- Modal Layer (Pause, Settings, Face Reference Mapper, Fare Bargaining) -->
+      <div id="modal-root" class="modal-root hidden"></div>
+    </div>
+  </main>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
