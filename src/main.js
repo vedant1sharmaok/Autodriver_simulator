@@ -2,11 +2,12 @@ import { CONFIG } from './core/Config.js';
 import { EventBus } from './core/EventBus.js';
 import { StateStore } from './core/StateStore.js';
 import { AssetManager } from './core/AssetManager.js';
+import { GameEngine } from './engine/GameEngine.js';
 
 /**
  * Application Bootstrap for Delhi Auto-Rickshaw Driving Simulator.
  * Handles 16:9 landscape enforcement, fullscreen API, core singletons,
- * asset probing, and hands off to GameEngine (mounted in CHUNK 002).
+ * asset probing, and mounts the WebGL2 GameEngine.
  */
 class DelhiSimulatorApp {
   constructor() {
@@ -69,10 +70,7 @@ class DelhiSimulatorApp {
     });
 
     this.dom.btnStart?.addEventListener('click', async () => {
-      if (!this.engine) {
-        this.logDiagnostic('GameEngine module pending CHUNK 002 installation.');
-        return;
-      }
+      if (!this.engine) return;
       await this.requestLandscapeFullscreen();
       this.dom.bootOverlay.classList.add('hidden');
       this.dom.hudRoot.classList.remove('hidden');
@@ -80,9 +78,6 @@ class DelhiSimulatorApp {
     });
   }
 
-  /**
-   * Registers the GameEngine instance once CHUNK 002+ is wired in.
-   */
   attachEngine(engineInstance) {
     this.engine = engineInstance;
     if (this.dom.btnStart) {
@@ -98,20 +93,30 @@ class DelhiSimulatorApp {
     this.logDiagnostic(`Geo Origin: India Gate (${CONFIG.WORLD_GEO.originLat}, ${CONFIG.WORLD_GEO.originLon})`);
 
     const report = await this.assetManager.preloadAll((progress, label) => {
-      this.setProgress(progress * 0.65, label);
+      this.setProgress(progress * 0.7, label);
     });
 
     this.logDiagnostic(
-      `External GLBs loaded: ${report.externalModelsLoaded.length} | Runtime sculpted fallbacks ready: ${report.fallbackModelsActive.length}`
+      `External GLBs: ${report.externalModelsLoaded.length} | Sculpted fallbacks ready: ${report.fallbackModelsActive.length}`
     );
     this.logDiagnostic(
-      `Driver reference photos in /public/assets/driver_face/: ${report.driverPhotosLoaded.length}/4 (in-game 4-angle uploader available)`
-    );
-    this.logDiagnostic(
-      `Delhi OSM external cache: ${report.osmExternalLoaded ? 'LOADED' : 'Using built-in Delhi geo-graph'}`
+      `Driver reference photos found: ${report.driverPhotosLoaded.length}/4`
     );
 
-    this.setProgress(1.0, 'Core architecture ready. Awaiting CHUNK 002 Rendering & World Engine.');
+    this.setProgress(0.82, 'Initializing WebGL2 PBR Renderer, Delhi Sky & Camera Rig...');
+
+    const engine = new GameEngine({
+      canvas: this.dom.canvas,
+      eventBus: this.eventBus,
+      stateStore: this.stateStore,
+      assetManager: this.assetManager
+    });
+
+    this.attachEngine(engine);
+
+    this.logDiagnostic('WebGL2 ACESFilmic Renderer + Delhi Sky + Monsoon Engine mounted.');
+    this.logDiagnostic('Preview shortcuts: [C] Camera Mode | [T] Time of Day | [Shift+R] Weather');
+    this.setProgress(1.0, 'Engine online. Click START DELHI SHIFT to enter viewport.');
   }
 }
 
