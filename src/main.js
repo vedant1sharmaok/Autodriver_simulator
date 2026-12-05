@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CONFIG } from './core/Config.js';
-import { EventBus } from './core/EventBus.js';
+import { EventBus, EVENTS } from './core/EventBus.js';
 import { StateStore } from './core/StateStore.js';
 import { AssetManager } from './core/AssetManager.js';
 import { GameEngine } from './engine/GameEngine.js';
@@ -11,11 +11,15 @@ import { FaceStudioModal } from './characters/FaceStudioModal.js';
 import { AutoRickshawModel } from './vehicles/AutoRickshawModel.js';
 import { PhysicsWorld } from './physics/PhysicsWorld.js';
 import { VehiclePhysics } from './physics/VehiclePhysics.js';
+import { RoadNetwork } from './world/RoadNetwork.js';
+import { LandmarkBuilder } from './world/LandmarkBuilder.js';
+import { WorldStreamer } from './world/WorldStreamer.js';
 
 /**
  * Application Bootstrap for Delhi Auto-Rickshaw Driving Simulator.
- * Mounts WebGL2 GameEngine, Rapier3D Physics, Realistic Bajaj RE Auto-Rickshaw,
- * Seated 6ft Slender Driver with live Handlebar IK, and 4-Angle Face Photo Studio.
+ * Mounts WebGL2 Engine, Rapier3D Physics, Real Delhi Road Network, Recognizable
+ * Delhi Landmarks, Modular World Chunk Streamer, Bajaj RE Auto-Rickshaw,
+ * Seated 6ft Slender Driver with Handlebar IK, and 4-Angle Face Photo Studio.
  */
 class DelhiSimulatorApp {
   constructor() {
@@ -24,6 +28,9 @@ class DelhiSimulatorApp {
     this.assetManager = new AssetManager();
     this.engine = null;
     this.physicsWorld = null;
+    this.roadNetwork = null;
+    this.landmarkBuilder = null;
+    this.worldStreamer = null;
     this.autoModel = null;
     this.vehiclePhysics = null;
     this.driver = null;
@@ -98,7 +105,6 @@ class DelhiSimulatorApp {
       if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
 
       if (e.code === 'KeyE' && this.driverAnimator) {
-        // Only allow exiting when auto-rickshaw is nearly stopped
         if (!this.vehiclePhysics || this.vehiclePhysics.getSpeedKmh() < 6) {
           this.driverAnimator.toggleEnterExit();
         }
@@ -106,48 +112,10 @@ class DelhiSimulatorApp {
         this.faceStudioModal.toggle();
       }
     });
-  }
 
-  /**
-   * Temporary road-test speed bumps & bollards on the staging apron so suspension
-   * & physics collisions can be verified immediately before CHUNK 005 Delhi World mounts.
-   */
-  _addStagingPhysicsTestProps(engine) {
-    const bumpMat = new THREE.MeshStandardMaterial({ color: 0x3b3d40, roughness: 0.9 });
-    const bollardMat = new THREE.MeshStandardMaterial({ color: 0xd9a426, roughness: 0.55 });
-    const stagingProps = new THREE.Group();
-    stagingProps.name = 'StagingPhysicsTestProps';
-
-    // 2 Delhi-style yellow-black speed breakers ahead of spawn
-    for (const z of [14, 28]) {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(8, 0.11, 0.65), bumpMat);
-      mesh.position.set(0, 0.055, z);
-      mesh.receiveShadow = true;
-      stagingProps.add(mesh);
-      const col = this.physicsWorld.createStaticBox(0, 0.055, z, 4.0, 0.055, 0.325, {
-        type: 'speed_breaker',
-        label: 'SpeedBreaker'
-      });
-      this.physicsWorld.stagingColliders.push(col);
-    }
-
-    // Side concrete test bollards for collision verification
-    for (const [x, z] of [[8, 20], [-8, 20], [10, 40], [-10, 40]]) {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.1, 0.9), bollardMat);
-      mesh.position.set(x, 0.55, z);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      stagingProps.add(mesh);
-      engine.cameraRig.addCollisionMesh(mesh);
-      const col = this.physicsWorld.createStaticBox(x, 0.55, z, 0.45, 0.55, 0.45, {
-        type: 'bollard',
-        label: 'TestBollard'
-      });
-      this.physicsWorld.stagingColliders.push(col);
-    }
-
-    engine.scene.add(stagingProps);
-    engine._stagingTestProps = stagingProps;
+    this.eventBus.on(EVENTS.DISTRICT_ENTERED, ({ district }) => {
+      this.stateStore.state.player.currentDistrict = district.name;
+    });
   }
 
   attachEngine(engineInstance) {
@@ -164,14 +132,16 @@ class DelhiSimulatorApp {
     this.logDiagnostic(`Delhi Auto Simulator v${CONFIG.VERSION} — Preset: ${quality.toUpperCase()}`);
 
     const report = await this.assetManager.preloadAll((progress, label) => {
-      this.setProgress(progress * 0.5, label);
+      this.setProgress(progress * 0.42, label);
     });
 
     this.logDiagnostic(
-      `External GLBs: ${report.externalModelsLoaded.length} | Sculpted models: ${report.fallbackModelsActive.length}`
+      `External GLBs: ${report.externalModelsLoaded.length} | OSM External Cache: ${
+        report.osmExternalLoaded ? 'LOADED' : 'Built-In Delhi Geo-Graph'
+      }`
     );
 
-    this.setProgress(0.60, 'Initializing WebGL2 PBR Renderer & Delhi Atmosphere...');
+    this.setProgress(0.52, 'Initializing WebGL2 PBR Renderer & Delhi Atmosphere...');
     const engine = new GameEngine({
       canvas: this.dom.canvas,
       eventBus: this.eventBus,
@@ -179,12 +149,42 @@ class DelhiSimulatorApp {
       assetManager: this.assetManager
     });
 
-    this.setProgress(0.72, 'Initializing Rapier3D Rigid-Body Physics Engine...');
+    // Replace staging plane with full Real Delhi Open World
+    engine.removeStagingGround();
+
+    this.setProgress(0.62, 'Initializing Rapier3D Physics Engine...');
     this.physicsWorld = new PhysicsWorld();
     await this.physicsWorld.init();
     this.physicsWorld.createGroundPlane(CONFIG.WORLD_GEO.worldHalfExtentMeters);
 
-    this.setProgress(0.84, 'Building Bajaj RE CNG Auto-Rickshaw & Seating 6ft Driver...');
+    this.setProgress(0.74, 'Constructing Delhi Road Network, Metro Viaduct & Landmarks...');
+    this.roadNetwork = new RoadNetwork({
+      scene: engine.scene,
+      physicsWorld: this.physicsWorld,
+      pbrTextures: engine.pbrTextures,
+      environment: engine.environment,
+      assetManager: this.assetManager,
+      eventBus: this.eventBus
+    });
+
+    this.landmarkBuilder = new LandmarkBuilder({
+      scene: engine.scene,
+      physicsWorld: this.physicsWorld,
+      pbrTextures: engine.pbrTextures,
+      cameraRig: engine.cameraRig
+    });
+
+    this.worldStreamer = new WorldStreamer({
+      scene: engine.scene,
+      physicsWorld: this.physicsWorld,
+      roadNetwork: this.roadNetwork,
+      pbrTextures: engine.pbrTextures,
+      assetManager: this.assetManager,
+      cameraRig: engine.cameraRig
+    });
+    engine.worldStreamer = this.worldStreamer;
+
+    this.setProgress(0.86, 'Building Bajaj RE CNG Auto-Rickshaw & Seating 6ft Driver...');
     this.autoModel = new AutoRickshawModel(this.assetManager);
     engine.scene.add(this.autoModel.root);
 
@@ -193,7 +193,6 @@ class DelhiSimulatorApp {
     this.driver = driverBuilder.build();
     this.driverAnimator = new DriverAnimator(this.driver, this.eventBus);
 
-    // Mount driver cleanly into the auto-rickshaw cockpit & bind 2-bone IK to moving handlebar grips
     this.autoModel.driverSeatSocket.add(this.driver.root);
     this.driverAnimator.bindHandlebarGrips(
       this.autoModel.leftGripSocket,
@@ -201,7 +200,10 @@ class DelhiSimulatorApp {
     );
     this.driverAnimator.setPoseImmediate('SEATED');
 
-    this.setProgress(0.94, 'Configuring 3-Wheel Suspension & Drivetrain Simulation...');
+    // Spawn on Kartavya Path (-135, 0) facing East directly toward India Gate!
+    const spawnPos = new THREE.Vector3(-135, 0.38, 4.5);
+    const spawnYaw = Math.PI * 0.5;
+
     this.vehiclePhysics = new VehiclePhysics({
       physicsWorld: this.physicsWorld,
       autoModel: this.autoModel,
@@ -209,23 +211,26 @@ class DelhiSimulatorApp {
       environment: engine.environment,
       stateStore: this.stateStore,
       eventBus: this.eventBus,
-      spawnPos: new THREE.Vector3(0, 0.35, 0),
-      spawnYaw: 0
+      spawnPos,
+      spawnYaw
     });
 
-    // Calibrate cockpit cameras to the exact seated 6ft driver eye level
     engine.cameraRig.firstPersonLocalOffset.set(0, 1.46, 0.24);
     engine.cameraRig.interiorCabinLocalOffset.set(-0.34, 1.30, -0.58);
     engine.cameraRig.inspectPivotLocalOffset.set(0, 1.15, 0.22);
 
-    // Register systems in deterministic fixed-step order: Physics -> Vehicle -> Driver Animation
+    // Register systems in deterministic update order
     engine.registerSystem('physicsWorld', this.physicsWorld);
     engine.registerSystem('vehiclePhysics', this.vehiclePhysics);
     engine.registerSystem('driverAnimator', this.driverAnimator);
+    engine.registerSystem('roadNetwork', this.roadNetwork);
+    engine.registerSystem('worldStreamer', this.worldStreamer);
+
     engine.setPlayerVehicle(this.vehiclePhysics);
     engine.cameraRig.setMode('THIRD_PERSON');
 
-    this._addStagingPhysicsTestProps(engine);
+    // Pre-stream initial Delhi chunks around India Gate before user clicks Start
+    this.worldStreamer.update(0, spawnPos);
 
     this.faceStudioModal = new FaceStudioModal(
       this.dom.modalRoot,
@@ -235,9 +240,9 @@ class DelhiSimulatorApp {
 
     this.attachEngine(engine);
 
-    this.logDiagnostic(`Rapier3D Physics + Bajaj RE (${CONFIG.AUTO_SPEC.delhiNumberPlate}) online.`);
-    this.logDiagnostic('Drive: [WASD/Arrows] | [Space] Handbrake | [E] Enter/Exit | [C] Camera | [L] Lights | [F] Face Mapper');
-    this.setProgress(1.0, 'Bajaj RE CNG Auto-Rickshaw ready. Click START DELHI SHIFT.');
+    this.logDiagnostic('Delhi Open World online: India Gate, CP, NDLS, Chandni Chowk, Red Fort, Jama Masjid, Akshardham, Humayun Tomb, Lotus Temple, Qutub Minar.');
+    this.logDiagnostic('Spawned on Kartavya Path facing India Gate. Drive: [WASD] | [C] Cam | [E] Exit | [F] Face Mapper');
+    this.setProgress(1.0, 'New Delhi streets open. Click START DELHI SHIFT.');
   }
 }
 
