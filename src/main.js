@@ -3,11 +3,15 @@ import { EventBus } from './core/EventBus.js';
 import { StateStore } from './core/StateStore.js';
 import { AssetManager } from './core/AssetManager.js';
 import { GameEngine } from './engine/GameEngine.js';
+import { FaceProjectionMapper } from './characters/FaceProjectionMapper.js';
+import { DriverBuilder } from './characters/DriverBuilder.js';
+import { DriverAnimator } from './characters/DriverAnimator.js';
+import { FaceStudioModal } from './characters/FaceStudioModal.js';
 
 /**
  * Application Bootstrap for Delhi Auto-Rickshaw Driving Simulator.
- * Handles 16:9 landscape enforcement, fullscreen API, core singletons,
- * asset probing, and mounts the WebGL2 GameEngine.
+ * Mounts WebGL2 GameEngine, 6ft Slender Human Driver Reconstruction,
+ * 4-Angle Face Photo Studio, and progressive subsystems.
  */
 class DelhiSimulatorApp {
   constructor() {
@@ -15,6 +19,10 @@ class DelhiSimulatorApp {
     this.stateStore = new StateStore();
     this.assetManager = new AssetManager();
     this.engine = null;
+    this.driver = null;
+    this.driverAnimator = null;
+    this.faceMapper = null;
+    this.faceStudioModal = null;
 
     this.dom = {
       canvas: document.getElementById('game-canvas'),
@@ -25,7 +33,8 @@ class DelhiSimulatorApp {
       btnStart: document.getElementById('btn-start-sim'),
       btnFullscreenBoot: document.getElementById('btn-fullscreen-boot'),
       btnForceLandscape: document.getElementById('btn-force-landscape'),
-      hudRoot: document.getElementById('hud-root')
+      hudRoot: document.getElementById('hud-root'),
+      modalRoot: document.getElementById('modal-root')
     };
   }
 
@@ -76,6 +85,18 @@ class DelhiSimulatorApp {
       this.dom.hudRoot.classList.remove('hidden');
       this.engine.start();
     });
+
+    // Quick inspection shortcuts (extended by full InputManager in CHUNK 013)
+    window.addEventListener('keydown', (e) => {
+      if (!this.engine?.isRunning) return;
+      if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+
+      if (e.code === 'KeyE' && this.driverAnimator) {
+        this.driverAnimator.toggleEnterExit();
+      } else if (e.code === 'KeyF' && this.faceStudioModal) {
+        this.faceStudioModal.toggle();
+      }
+    });
   }
 
   attachEngine(engineInstance) {
@@ -93,18 +114,14 @@ class DelhiSimulatorApp {
     this.logDiagnostic(`Geo Origin: India Gate (${CONFIG.WORLD_GEO.originLat}, ${CONFIG.WORLD_GEO.originLon})`);
 
     const report = await this.assetManager.preloadAll((progress, label) => {
-      this.setProgress(progress * 0.7, label);
+      this.setProgress(progress * 0.65, label);
     });
 
     this.logDiagnostic(
-      `External GLBs: ${report.externalModelsLoaded.length} | Sculpted fallbacks ready: ${report.fallbackModelsActive.length}`
-    );
-    this.logDiagnostic(
-      `Driver reference photos found: ${report.driverPhotosLoaded.length}/4`
+      `External GLBs: ${report.externalModelsLoaded.length} | Sculpted fallbacks: ${report.fallbackModelsActive.length}`
     );
 
-    this.setProgress(0.82, 'Initializing WebGL2 PBR Renderer, Delhi Sky & Camera Rig...');
-
+    this.setProgress(0.75, 'Initializing WebGL2 PBR Renderer, Delhi Sky & Camera Rig...');
     const engine = new GameEngine({
       canvas: this.dom.canvas,
       eventBus: this.eventBus,
@@ -112,11 +129,33 @@ class DelhiSimulatorApp {
       assetManager: this.assetManager
     });
 
+    this.setProgress(0.88, 'Reconstructing 6ft Slender Human Driver & Skeletal Rig...');
+    this.faceMapper = new FaceProjectionMapper(this.assetManager, this.stateStore, this.eventBus);
+    const driverBuilder = new DriverBuilder(this.assetManager, this.faceMapper);
+    this.driver = driverBuilder.build();
+    this.driverAnimator = new DriverAnimator(this.driver, this.eventBus);
+    this.driverAnimator.setPoseImmediate('STANDING'); // Standing preview until auto mounts in CHUNK 004
+
+    engine.scene.add(this.driver.root);
+    engine.registerSystem('driverAnimator', this.driverAnimator);
+    engine.cameraRig.setTarget(this.driver.root);
+    engine.cameraRig.setMode('ORBIT_INSPECT');
+
+    this.faceStudioModal = new FaceStudioModal(
+      this.dom.modalRoot,
+      this.faceMapper,
+      engine.cameraRig
+    );
+
     this.attachEngine(engine);
 
-    this.logDiagnostic('WebGL2 ACESFilmic Renderer + Delhi Sky + Monsoon Engine mounted.');
-    this.logDiagnostic('Preview shortcuts: [C] Camera Mode | [T] Time of Day | [Shift+R] Weather');
-    this.setProgress(1.0, 'Engine online. Click START DELHI SHIFT to enter viewport.');
+    this.logDiagnostic(
+      `Driver reconstructed (${CONFIG.DRIVER_SPEC.heightMeters}m slender rig, ${
+        this.driver.isExternalGLB ? 'External GLB' : 'Sculpted Craniofacial + Skeletal Mesh'
+      }).`
+    );
+    this.logDiagnostic('Controls: [C] Camera | [E] Seated/Standing | [F] 4-Angle Face Mapper | [T] Time | [Shift+R] Weather');
+    this.setProgress(1.0, 'Driver & Engine ready. Click START DELHI SHIFT to inspect.');
   }
 }
 
